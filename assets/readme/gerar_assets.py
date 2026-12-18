@@ -104,7 +104,7 @@ def hero(t):
     s.append(f'<text x="64" y="280" font-family="{MONO}" font-size="20" fill="#5DB7FF">&gt; a bateria dos seus sem fio, ao lado do relógio</text>')
     # selos
     x = 64
-    for rot in ["Redragon Neva", "Redragon K524", "2.4 GHz + Bluetooth", "Open source"]:
+    for rot in ["Mouse", "Teclado", "Fone", "Controle", "2.4 GHz + Bluetooth"]:
         lw = len(rot) * 8 + 28
         s.append(f'<rect x="{x}" y="318" width="{lw}" height="34" rx="17" fill="{t["card2"]}" stroke="{t["borda"]}"/>'
                  f'<text x="{x + 14}" y="340" font-family="{FONTE}" font-size="14" fill="{t["texto"]}">{rot}</text>')
@@ -136,7 +136,7 @@ def cores(t):
          f'xml:space="preserve" style="white-space:pre">',
          f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="24" fill="{t["fundo"]}" stroke="{t["borda"]}"/>']
     itens = [("Cheia", "70 a 100%", VERDE), ("Na metade", "30 a 69%", AMARELO), ("Acabando", "abaixo de 30%", VERMELHO),
-             ("Carregando", "só no mouse", AZUL), ("Sem leitura", "desligado / longe", CINZA)]
+             ("Carregando", "mouse e controle", AZUL), ("Sem leitura", "desligado / longe", CINZA)]
     cw = (w - 40 - 4 * 16) / 5
     for i, (nome, faixa, cor) in enumerate(itens):
         x = 20 + i * (cw + 16)
@@ -151,9 +151,9 @@ def cores(t):
 
 def fluxo(t):
     """Diagrama simples: de onde vem cada número."""
-    w, h = 1200, 300
+    w, h = 1200, 430
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
-         f'aria-label="O mouse é lido pelo receptor USB 2.4 GHz; o teclado pelo Bluetooth do Windows; os dois aparecem na barrinha." '
+         f'aria-label="O mouse é lido pelo receptor USB 2.4 GHz; teclado e fone pelo Bluetooth do Windows; o controle direto pelo relatório DualShock 4; tudo aparece na barrinha." '
          f'xml:space="preserve" style="white-space:pre">',
          f'<defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">'
          f'<path d="M0 0L10 5L0 10z" fill="{t["suave"]}"/></marker></defs>',
@@ -169,15 +169,22 @@ def fluxo(t):
         r.append(f'<text x="{tx}" y="{y + bh // 2 + 20}" font-family="{MONO}" font-size="13" fill="{t["suave"]}">{sub}</text>')
         return "".join(r)
 
-    s.append(caixa(30, 40, 300, 90, "Mouse Neva", "receptor 3554:F5D5", MOUSE, VERDE))
-    s.append(caixa(30, 170, 300, 90, "Teclado K524", "Bluetooth \"BT5.0\"", TECLADO, AMARELO))
-    s.append(caixa(430, 40, 330, 90, "Protocolo Compx", "08 04 → % + carregando"))
-    s.append(caixa(430, 170, 330, 90, "Windows (Bluetooth LE)", "Battery Service 0x180F"))
-    s.append(caixa(860, 105, 310, 90, "Barrinha + ícones", "verde · amarelo · vermelho"))
-    for y in (85, 215):
-        s.append(f'<path d="M330 {y} H422" stroke="{t["suave"]}" stroke-width="2" marker-end="url(#seta)"/>')
-    s.append(f'<path d="M760 85 C810 85 810 150 852 150" stroke="{t["suave"]}" stroke-width="2" fill="none" marker-end="url(#seta)"/>')
-    s.append(f'<path d="M760 215 C810 215 810 150 852 150" stroke="{t["suave"]}" stroke-width="2" fill="none" marker-end="url(#seta)"/>')
+    HEADSET = glifo("HeadsetParts")
+    GAMEPAD = glifo("GamepadParts")
+    linhas = [
+        (MOUSE, VERDE, "Mouse Neva", "receptor 3554:F5D5", "Protocolo Compx", "08 04 → % + carregando"),
+        (TECLADO, AMARELO, "Teclado K524", 'Bluetooth "BT5.0"', "Windows (Bluetooth)", "nível que o Windows guarda"),
+        (HEADSET, VERDE, "Fone PEI-P9008", "Bluetooth", "Windows (Bluetooth)", "Hands-Free / 0x180F"),
+        (GAMEPAD, AMARELO, "Controle (DS4)", '"Wireless Controller"', "Relatório DualShock 4", "feature 05 → 0x11 [32]"),
+    ]
+    alvo_y = 40 + (len(linhas) * 92 - 2) // 2
+    for k, (g, cor, n1, s1, n2, s2) in enumerate(linhas):
+        y = 30 + k * 96
+        s.append(caixa(30, y, 300, 80, n1, s1, g, cor))
+        s.append(caixa(430, y, 330, 80, n2, s2))
+        s.append(f'<path d="M330 {y + 40} H422" stroke="{t["suave"]}" stroke-width="2" marker-end="url(#seta)"/>')
+        s.append(f'<path d="M760 {y + 40} C810 {y + 40} 810 {alvo_y} 852 {alvo_y}" stroke="{t["suave"]}" stroke-width="2" fill="none" marker-end="url(#seta)"/>')
+    s.append(caixa(860, alvo_y - 45, 310, 90, "Barrinha ao lado do relógio", "conectou aparece · saiu some"))
     s.append('</svg>')
     return "".join(s)
 

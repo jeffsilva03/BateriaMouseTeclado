@@ -41,7 +41,7 @@ Então fiz um app pequeno que fica **encostado na barra de tarefas, do lado do r
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/fluxo-dark.svg" />
-  <img alt="O mouse é lido pelo receptor USB 2.4 GHz; o teclado, pelo Bluetooth do Windows; os dois aparecem na barrinha." src="./assets/readme/fluxo-light.svg" width="100%" />
+  <img alt="O mouse é lido pelo receptor USB 2.4 GHz; teclado e fone, pelo Bluetooth do Windows; o controle, direto pelo relatório DualShock 4; tudo aparece na barrinha." src="./assets/readme/fluxo-light.svg" width="100%" />
 </picture>
 </div>
 
@@ -60,7 +60,7 @@ Então fiz um app pequeno que fica **encostado na barra de tarefas, do lado do r
 | 🟢 Verde | de 70 a 100% |
 | 🟡 Amarelo | de 30 a 69% |
 | 🔴 Vermelho | abaixo de 30% |
-| 🔵 Azul | carregando (só o mouse informa isso) |
+| 🔵 Azul | carregando (o mouse e o controle informam isso) |
 | ⚪ Cinza | sem leitura: aparelho desligado, longe ou dormindo há mais de 30 min |
 
 <a id="instalar"></a>
@@ -152,7 +152,7 @@ A Redragon não fabrica os chips dos receptores: cada modelo sai com o de um for
 | BY | `3554` (FA09…) | Horus Pro K618, K673 | relatório `13 4A` |
 | Semico | `1A2C` | K524RGB-PRO ❌ (não responde no 2.4G) | `AA 55 CC 33 0E` |
 | **Bluetooth** | — | **K524RGB-PRO** ✅, fones, controles... | o nível que o Windows já guarda (Battery Service `0x180F` / Hands-Free) |
-| **DualShock 4** | `054C` ou clone "Wireless Controller" | controles de PS4 e clones | pede o feature `0x05` e lê o byte de bateria do relatório `0x11` |
+| **DualShock 4** | `054C` ou clone "Wireless Controller" | controles de PS4 e clones ✅ | pede o feature `0x05` e lê o byte de bateria do relatório `0x11` |
 
 Um detalhe que fez diferença: o mouse **dorme** depois de um tempo parado, e aí o receptor responde "desconectado". Em vez de deixar o ícone cinza, o app repete a última leitura boa por até 30 minutos.
 
@@ -166,10 +166,11 @@ Battray.Core/
   Redragon/Protocols.cs    um protocolo por família de chip (Compx, Areson, Evision, Sinowealth, BY, Semico)
   Redragon/Scanner.cs      tenta todos e escolhe o mouse e o teclado
   Providers/BluetoothBatteryProvider.cs   lê o nível que o Windows guarda dos aparelhos Bluetooth (SetupAPI)
+  Providers/Ds4BatteryReader.cs           lê a bateria de controles estilo DualShock 4 direto do controle
 Battray.Tray/
   TaskbarWidget.cs         a barrinha ao lado do relógio
   TrayContext.cs           ícones da bandeja, menu, leituras a cada 2 min
-  DeviceIcons.cs           desenhos 16×16 do mouse e do teclado + regra das cores
+  DeviceIcons.cs           desenhos 16×16 (mouse, teclado, fone, controle, pilha) + regra das cores
 Battray.Cli/
   Program.cs               versão de terminal e o --diagnostico
 assets/readme/             imagens deste README (gerar_assets.py)
@@ -208,7 +209,7 @@ Provavelmente, se ele usar um dos chips da tabela de [Por dentro](#por-dentro). 
 <summary><b>O teclado mostra a porcentagem mas não fica azul quando carrega.</b></summary>
 <br />
 
-No Bluetooth o teclado manda só o nível, não se está carregando. O mouse manda as duas coisas.
+No Bluetooth o teclado (e o fone) mandam só o nível, não se estão carregando. O mouse e o controle mandam as duas coisas.
 
 </details>
 
