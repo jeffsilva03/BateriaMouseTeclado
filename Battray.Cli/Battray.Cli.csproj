@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Protótipo de terminal: imprime a bateria de cada dispositivo e sai. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Battray-cli</AssemblyName>
+    <AssemblyTitle>Battray (terminal)</AssemblyTitle>
+    <ApplicationIcon>..\assets\battray.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Battray.Core\Battray.Core.csproj" />
+  </ItemGroup>
+
+</Project>

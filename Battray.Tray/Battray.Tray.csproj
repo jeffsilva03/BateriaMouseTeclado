@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- App de bandeja: um ícone por dispositivo, com a cor indicando o nível de bateria. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Battray</AssemblyName>
+    <AssemblyTitle>Battray</AssemblyTitle>
+    <ApplicationIcon>..\assets\battray.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Battray.Core\Battray.Core.csproj" />
+  </ItemGroup>
+
+</Project>

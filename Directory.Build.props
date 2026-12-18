@@ -1,0 +1,13 @@
+<Project>
+
+  <!-- Informações comuns a todos os executáveis (dica do Explorer, Propriedades > Detalhes).
+       A descrição de cada um fica em AssemblyTitle, no .csproj dele. -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Product>Bateria Mouse e Teclado</Product>
+    <Company>Jefferson Silva</Company>
+    <Copyright>© 2026 Jefferson Silva</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+</Project>
