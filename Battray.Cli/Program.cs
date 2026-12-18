@@ -69,6 +69,12 @@ static void RunDiagnostics()
     if (bt.Count == 0) Line("  Nenhum dispositivo Bluetooth com bateria.");
     foreach (var d in bt) Line($"  \"{d.Name}\" ({d.Kind}): {d.Percent}%  conectado={d.Connected}  {d.InstanceId}");
 
+    Line("");
+    Line("== Controles estilo DualShock 4 ==");
+    var pads = Ds4BatteryReader.ReadAll(all);
+    if (pads.Count == 0) Line("  Nenhum controle respondeu (veja as mensagens DS4 no fim do arquivo).");
+    foreach (var p in pads) Line($"  \"{p.DeviceName}\": {p.Percent}% {p.Status} [{p.Detail}]");
+
     if (!found.Any(f => f.Type == DeviceType.Keyboard) && bt.Count == 0) Listen(all, Line);
 
     Console.SetError(stderr);

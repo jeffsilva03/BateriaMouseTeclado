@@ -109,7 +109,7 @@ O Windows 11 esconde ícones novos atrás da setinha `^` e não deixa um program
 
 Não precisa configurar nada nem dizer o modelo. A cada 10 segundos o app pergunta ao Windows quais aparelhos Bluetooth estão **conectados** e têm bateria, e mostra cada um com um desenho do tipo dele (fone, controle, teclado, mouse ou uma pilha, quando não dá pra saber).
 
-A regra é simples: **se o Windows mostra a porcentagem em *Configurações → Bluetooth e dispositivos*, o app também mostra.** Se lá não aparece, é porque o aparelho não manda a bateria pelo jeito padrão (acontece com alguns controles de console), e aí precisaria de um leitor específico pra ele.
+A regra é simples: **se o Windows mostra a porcentagem em *Configurações → Bluetooth e dispositivos*, o app também mostra.** Se lá não aparece, é porque o aparelho não manda a bateria pelo jeito padrão. É o caso dos **controles de PS4** (e dos clones que aparecem como "Wireless Controller"): pra eles o app tem um leitor próprio, que pega o nível direto do controle.
 
 </details>
 
@@ -152,6 +152,7 @@ A Redragon não fabrica os chips dos receptores: cada modelo sai com o de um for
 | BY | `3554` (FA09…) | Horus Pro K618, K673 | relatório `13 4A` |
 | Semico | `1A2C` | K524RGB-PRO ❌ (não responde no 2.4G) | `AA 55 CC 33 0E` |
 | **Bluetooth** | — | **K524RGB-PRO** ✅, fones, controles... | o nível que o Windows já guarda (Battery Service `0x180F` / Hands-Free) |
+| **DualShock 4** | `054C` ou clone "Wireless Controller" | controles de PS4 e clones | pede o feature `0x05` e lê o byte de bateria do relatório `0x11` |
 
 Um detalhe que fez diferença: o mouse **dorme** depois de um tempo parado, e aí o receptor responde "desconectado". Em vez de deixar o ícone cinza, o app repete a última leitura boa por até 30 minutos.
 

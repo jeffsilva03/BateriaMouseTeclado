@@ -135,6 +135,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly TaskbarWidget _widget;
     private readonly System.Windows.Forms.Timer _btTimer;
     private List<BluetoothBatteryProvider.BtDevice> _bt = [];
+    private List<BatteryReading> _pads = [];
     private bool _btBusy;
 
     private async void RefreshBluetooth()
@@ -143,13 +144,21 @@ internal sealed class TrayContext : ApplicationContext
         _btBusy = true;
         try
         {
-            var list = await Task.Run(() =>
+            var (list, pads) = await Task.Run(() =>
             {
-                try { return BluetoothBatteryProvider.Enumerate().Where(d => d.Connected).OrderBy(d => d.Name).ToList(); }
-                catch { return []; }
+                List<BluetoothBatteryProvider.BtDevice> bt;
+                try { bt = BluetoothBatteryProvider.Enumerate().Where(d => d.Connected).OrderBy(d => d.Name).ToList(); }
+                catch { bt = []; }
+                // Controles estilo DualShock 4: o Windows não mostra a bateria, então lemos do próprio controle.
+                List<BatteryReading> ds4;
+                try { ds4 = Ds4BatteryReader.ReadAll(); }
+                catch { ds4 = []; }
+                return (bt, ds4);
             });
-            bool changed = !list.Select(d => (d.Name, d.Percent)).SequenceEqual(_bt.Select(d => (d.Name, d.Percent)));
+            bool changed = !list.Select(d => (d.Name, d.Percent)).SequenceEqual(_bt.Select(d => (d.Name, d.Percent))) ||
+                           !pads.Select(p => (p.DeviceName, p.Percent, p.Status)).SequenceEqual(_pads.Select(p => (p.DeviceName, p.Percent, p.Status)));
             _bt = list;
+            _pads = pads;
             if (changed && _widget.Visible) _widget.Relayout();
         }
         finally { _btBusy = false; }
@@ -166,6 +175,8 @@ internal sealed class TrayContext : ApplicationContext
             if (_last.GetValueOrDefault(i.Icon) is { } r) list.Add((i.Provider.Name, i.Kind, r));
         foreach (var d in _bt)
             list.Add((d.Name, KindOf(d.Kind), new BatteryReading(d.Name, d.Percent, ChargeStatus.Discharging, "Bluetooth")));
+        foreach (var p in _pads)
+            list.Add((p.DeviceName, DeviceKind.Gamepad, p));
         return list;
     }
 
