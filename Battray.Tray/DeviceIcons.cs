@@ -5,7 +5,7 @@ using Battray.Providers;
 
 namespace Battray.Tray;
 
-public enum DeviceKind { Mouse, Keyboard }
+public enum DeviceKind { Mouse, Keyboard, Headset, Gamepad, Other }
 
 public enum GlyphStyle
 {
@@ -79,6 +79,9 @@ internal static class DeviceIcons
 
     private static string[] Glyph(DeviceKind kind, GlyphStyle style) => (kind, style) switch
     {
+        (DeviceKind.Headset, _) => HeadsetParts,
+        (DeviceKind.Gamepad, _) => GamepadParts,
+        (DeviceKind.Other, _) => BatteryParts,
         (DeviceKind.Mouse, GlyphStyle.Outline) => MouseOutline,
         (DeviceKind.Mouse, GlyphStyle.Parts) => MouseParts,
         (DeviceKind.Mouse, GlyphStyle.Bar) => MouseShort,
@@ -199,6 +202,51 @@ internal static class DeviceIcons
         "################",
         ".##############.",
         Empty, Empty, Empty,
+    ];
+
+    private static readonly string[] HeadsetParts =
+    [
+        Empty,
+        "....########....",
+        "..###......###..",
+        ".##..........##.",
+        ".##..........##.",
+        ".##..........##.",
+        Empty,
+        "###..........###",
+        "####........####",
+        "####........####",
+        "####........####",
+        "####........####",
+        "###..........###",
+        Empty, Empty, Empty,
+    ];
+
+    private static readonly string[] GamepadParts =
+    [
+        Empty, Empty, Empty,
+        "...###....###...",
+        ".##############.",
+        "###.########.###",
+        "##...######.#.##",
+        "###.########.###",
+        "################",
+        "#####......#####",
+        "####........####",
+        ".##..........##.",
+        Empty, Empty, Empty, Empty,
+    ];
+
+    private static readonly string[] BatteryParts =
+    [
+        Empty, Empty, Empty, Empty,
+        ".#############..",
+        ".#...........###",
+        ".#.#########.###",
+        ".#.#########.###",
+        ".#...........###",
+        ".#############..",
+        Empty, Empty, Empty, Empty, Empty, Empty,
     ];
 
     private static readonly string[] KeyboardParts =

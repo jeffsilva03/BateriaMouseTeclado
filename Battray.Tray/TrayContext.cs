@@ -81,10 +81,14 @@ internal sealed class TrayContext : ApplicationContext
         }
 
         // Barrinha própria ao lado do relógio (padrão). Com ela ligada, os ícones da bandeja somem.
-        _widget = new TaskbarWidget(
-            _items.Select(i => (i.Provider.Name, i.Kind, (Func<BatteryReading?>)(() => _last.GetValueOrDefault(i.Icon)))).ToList(),
-            menu, RefreshNow);
+        _widget = new TaskbarWidget(WidgetItems, menu, RefreshNow);
         ApplyMode();
+
+        // Bluetooth: perguntar ao Windows é instantâneo, então olha a cada 10 s quem conectou ou saiu.
+        _btTimer = new System.Windows.Forms.Timer { Interval = 10_000 };
+        _btTimer.Tick += (_, _) => RefreshBluetooth();
+        _btTimer.Start();
+        RefreshBluetooth();
 
         _timer = new System.Windows.Forms.Timer { Interval = (int)Interval.TotalMilliseconds };
         _timer.Tick += (_, _) => RefreshAll();
@@ -129,6 +133,50 @@ internal sealed class TrayContext : ApplicationContext
 
     private readonly Dictionary<NotifyIcon, BatteryReading?> _last = [];
     private readonly TaskbarWidget _widget;
+    private readonly System.Windows.Forms.Timer _btTimer;
+    private List<BluetoothBatteryProvider.BtDevice> _bt = [];
+    private bool _btBusy;
+
+    private async void RefreshBluetooth()
+    {
+        if (_btBusy) return;
+        _btBusy = true;
+        try
+        {
+            var list = await Task.Run(() =>
+            {
+                try { return BluetoothBatteryProvider.Enumerate().Where(d => d.Connected).OrderBy(d => d.Name).ToList(); }
+                catch { return []; }
+            });
+            bool changed = !list.Select(d => (d.Name, d.Percent)).SequenceEqual(_bt.Select(d => (d.Name, d.Percent)));
+            _bt = list;
+            if (changed && _widget.Visible) _widget.Relayout();
+        }
+        finally { _btBusy = false; }
+    }
+
+    /// <summary>
+    /// O que a barrinha mostra: o mouse do receptor 2.4G (se respondeu) e todo aparelho Bluetooth
+    /// conectado que informa bateria (teclado, fone, controle...). Desconectou, some.
+    /// </summary>
+    private List<(string Name, DeviceKind Kind, BatteryReading? Reading)> WidgetItems()
+    {
+        var list = new List<(string, DeviceKind, BatteryReading?)>();
+        foreach (var i in _items.Where(i => i.Provider is RedragonProvider))
+            if (_last.GetValueOrDefault(i.Icon) is { } r) list.Add((i.Provider.Name, i.Kind, r));
+        foreach (var d in _bt)
+            list.Add((d.Name, KindOf(d.Kind), new BatteryReading(d.Name, d.Percent, ChargeStatus.Discharging, "Bluetooth")));
+        return list;
+    }
+
+    private static DeviceKind KindOf(BtKind k) => k switch
+    {
+        BtKind.Keyboard => DeviceKind.Keyboard,
+        BtKind.Mouse => DeviceKind.Mouse,
+        BtKind.Headset => DeviceKind.Headset,
+        BtKind.Gamepad => DeviceKind.Gamepad,
+        _ => DeviceKind.Other,
+    };
 
     private void ApplyMode()
     {
@@ -199,6 +247,7 @@ internal sealed class TrayContext : ApplicationContext
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         _timer.Stop();
         _retryTimer.Stop();
+        _btTimer.Stop();
         _widget.Close();
         foreach (var icon in _items.SelectMany(i => new[] { i.Icon, i.Num }))
         {

@@ -17,14 +17,15 @@ namespace Battray.Tray;
 /// </summary>
 internal sealed class TaskbarWidget : Form
 {
-    private readonly List<(string Name, DeviceKind Kind, Func<BatteryReading?> Reading)> _devices;
+    // Lista viva: muda quando um fone ou controle Bluetooth conecta ou desconecta.
+    private readonly Func<List<(string Name, DeviceKind Kind, BatteryReading? Reading)>> _devices;
     private readonly Action _refresh;
     private readonly System.Windows.Forms.Timer _keepOnTop;
     private readonly ToolTip _tip = new();
     private Point _dragStart;
     private bool _dragging, _moved;
 
-    public TaskbarWidget(List<(string, DeviceKind, Func<BatteryReading?>)> devices, ContextMenuStrip menu, Action refresh)
+    public TaskbarWidget(Func<List<(string Name, DeviceKind Kind, BatteryReading? Reading)>> devices, ContextMenuStrip menu, Action refresh)
     {
         _devices = devices;
         _refresh = refresh;
@@ -87,8 +88,8 @@ internal sealed class TaskbarWidget : Form
         using var g = CreateGraphics();
         using var font = MakeFont();
         int w = 6 * s;
-        foreach (var d in _devices)
-            w += 16 * s + 4 * s + (int)Math.Ceiling(g.MeasureString(Text(d.Reading()), font, PointF.Empty, StringFormat.GenericTypographic).Width) + 12 * s;
+        foreach (var d in Items())
+            w += 16 * s + 4 * s + (int)Math.Ceiling(g.MeasureString(Text(d.Reading), font, PointF.Empty, StringFormat.GenericTypographic).Width) + 12 * s;
         var bar = Taskbar.Rect();
         Size = new Size(w, Math.Max(24 * s, Math.Min(bar.Height, 40 * s)));
         Location = DefaultLocation(bar);
@@ -97,6 +98,13 @@ internal sealed class TaskbarWidget : Form
     }
 
     private Font MakeFont() => new("Segoe UI Semibold", 14f * DeviceDpi / 96f, FontStyle.Regular, GraphicsUnit.Pixel);
+
+    // Sem nada conectado, mostra uma pilha cinza para a barrinha não sumir de vez.
+    private List<(string Name, DeviceKind Kind, BatteryReading? Reading)> Items()
+    {
+        var list = _devices();
+        return list.Count > 0 ? list : [("Nenhum aparelho conectado", DeviceKind.Other, null)];
+    }
 
     private static string Text(BatteryReading? r) => r?.Percent is int p ? $"{p}%" : "--";
 
@@ -117,9 +125,9 @@ internal sealed class TaskbarWidget : Form
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; // sem ClearType: a cor-chave não deixa franja colorida
         using var font = MakeFont();
         float x = 6 * s;
-        foreach (var d in _devices)
+        foreach (var d in Items())
         {
-            var r = d.Reading();
+            var r = d.Reading;
             var color = DeviceIcons.StateColor(r);
             using (var icon = DeviceIcons.RenderBitmap(r, d.Kind, GlyphStyle.Parts, 16 * s))
             {
@@ -137,9 +145,9 @@ internal sealed class TaskbarWidget : Form
 
     private void UpdateTip()
     {
-        var lines = _devices.Select(d =>
+        var lines = Items().Select(d =>
         {
-            var r = d.Reading();
+            var r = d.Reading;
             return $"{d.Name}: {(r?.Percent is int p ? $"{p}%" : "sem leitura")}";
         });
         _tip.SetToolTip(this, string.Join("\n", lines) + "\nClique: atualizar · arraste: mover");

@@ -67,7 +67,7 @@ static void RunDiagnostics()
     Line("== Bluetooth (bateria que o Windows conhece) ==");
     var bt = BluetoothBatteryProvider.Enumerate();
     if (bt.Count == 0) Line("  Nenhum dispositivo Bluetooth com bateria.");
-    foreach (var d in bt) Line($"  \"{d.Name}\": {d.Percent}%  conectado={d.Connected}  {d.InstanceId}");
+    foreach (var d in bt) Line($"  \"{d.Name}\" ({d.Kind}): {d.Percent}%  conectado={d.Connected}  {d.InstanceId}");
 
     if (!found.Any(f => f.Type == DeviceType.Keyboard) && bt.Count == 0) Listen(all, Line);
 

@@ -36,7 +36,7 @@
 
 Uso um mouse **Redragon Neva** e um teclado **Redragon K524RGB-PRO**, os dois sem fio. Nenhum deles avisa direito quando a bateria tá acabando, e o programa da Redragon nem mostra a bateria. Resultado: o mouse morria no meio do jogo.
 
-Então fiz um app pequeno que fica **encostado na barra de tarefas, do lado do relógio**, mostrando a porcentagem dos dois o tempo todo, com uma cor que já diz se tá tudo bem. Não precisa de driver nem do programa do fabricante, e ele só **lê** a bateria: nunca mexe em DPI, LED ou configuração.
+Então fiz um app pequeno que fica **encostado na barra de tarefas, do lado do relógio**, mostrando a porcentagem dos dois o tempo todo, com uma cor que já diz se tá tudo bem. E já que tava ali, ele também mostra **qualquer fone, controle ou outro aparelho Bluetooth** que estiver conectado: conectou, aparece; desconectou, some. Não precisa de driver nem do programa do fabricante, e ele só **lê** a bateria: nunca mexe em DPI, LED ou configuração.
 
 <div align="center">
 <picture>
@@ -104,6 +104,16 @@ O Windows 11 esconde ícones novos atrás da setinha `^` e não deixa um program
 </details>
 
 <details>
+<summary><b>Fones, controles e outros aparelhos Bluetooth</b></summary>
+<br />
+
+Não precisa configurar nada nem dizer o modelo. A cada 10 segundos o app pergunta ao Windows quais aparelhos Bluetooth estão **conectados** e têm bateria, e mostra cada um com um desenho do tipo dele (fone, controle, teclado, mouse ou uma pilha, quando não dá pra saber).
+
+A regra é simples: **se o Windows mostra a porcentagem em *Configurações → Bluetooth e dispositivos*, o app também mostra.** Se lá não aparece, é porque o aparelho não manda a bateria pelo jeito padrão (acontece com alguns controles de console), e aí precisaria de um leitor específico pra ele.
+
+</details>
+
+<details>
 <summary><b>Teclado K524: use no modo Bluetooth</b></summary>
 <br />
 
@@ -141,7 +151,7 @@ A Redragon não fabrica os chips dos receptores: cada modelo sai com o de um for
 | Sinowealth | `258A` | M602-KS, M690 Pro | feature `05 90` |
 | BY | `3554` (FA09…) | Horus Pro K618, K673 | relatório `13 4A` |
 | Semico | `1A2C` | K524RGB-PRO ❌ (não responde no 2.4G) | `AA 55 CC 33 0E` |
-| **Bluetooth LE** | — | **K524RGB-PRO** ✅ | Battery Service `0x180F`, pelo Windows |
+| **Bluetooth** | — | **K524RGB-PRO** ✅, fones, controles... | o nível que o Windows já guarda (Battery Service `0x180F` / Hands-Free) |
 
 Um detalhe que fez diferença: o mouse **dorme** depois de um tempo parado, e aí o receptor responde "desconectado". Em vez de deixar o ícone cinza, o app repete a última leitura boa por até 30 minutos.
 

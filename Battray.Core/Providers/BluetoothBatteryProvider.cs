@@ -9,6 +9,8 @@ namespace Battray.Providers;
 /// lemos essa propriedade, sem falar com o teclado.
 /// Usado para o K524RGB-PRO, que só informa a bateria no modo Bluetooth (aparece como "BT5.0 Keyboard").
 /// </summary>
+public enum BtKind { Keyboard, Mouse, Headset, Gamepad, Other }
+
 public sealed class BluetoothBatteryProvider(string name, params string[] deviceNames) : IBatteryProvider
 {
     public string Name => name;
@@ -33,7 +35,7 @@ public sealed class BluetoothBatteryProvider(string name, params string[] device
         return new BatteryReading(name, hit.Percent, ChargeStatus.Discharging, $"Bluetooth \"{hit.Name}\"");
     }
 
-    public sealed record BtDevice(string Name, int Percent, bool Connected, string InstanceId);
+    public sealed record BtDevice(string Name, int Percent, bool Connected, string InstanceId, BtKind Kind = BtKind.Other);
 
     /// <summary>
     /// Todos os dispositivos Bluetooth presentes que têm nível de bateria. O nível costuma ficar num nó
@@ -43,6 +45,8 @@ public sealed class BluetoothBatteryProvider(string name, params string[] device
     public static List<BtDevice> Enumerate()
     {
         var names = new Dictionary<Guid, string>();
+        var mainConnected = new Dictionary<Guid, bool>();
+        var classes = new Dictionary<Guid, uint>();
         var levels = new List<(Guid Container, int Pct, bool Connected, string Name, string Id)>();
         IntPtr set = SetupDiGetClassDevsW(IntPtr.Zero, null, IntPtr.Zero, DIGCF_ALLCLASSES | DIGCF_PRESENT);
         if (set == new IntPtr(-1)) return [];
@@ -61,6 +65,8 @@ public sealed class BluetoothBatteryProvider(string name, params string[] device
                 Guid container = GuidProp(set, ref info, ContainerKey) ?? Guid.NewGuid();
                 string devName = StringProp(set, ref info, FriendlyNameKey) ?? StringProp(set, ref info, DescKey) ?? "";
                 if (main && devName.Length > 0) names[container] = devName;
+                if (main && BoolProp(set, ref info, ConnectedKey) is bool mc) mainConnected[container] = mc;
+                if (main && UIntProp(set, ref info, ClassOfDeviceKey) is uint cod) classes[container] = cod;
 
                 var key = BatteryKey;
                 if (!SetupDiGetDevicePropertyW(set, ref info, ref key, out uint type, out byte level, 1, out _, 0)) continue;
@@ -77,7 +83,8 @@ public sealed class BluetoothBatteryProvider(string name, params string[] device
             {
                 var best = g.OrderByDescending(l => l.Connected).First();
                 string name = names.TryGetValue(g.Key, out var n) ? n : best.Name;
-                return new BtDevice(name, best.Pct, g.Any(l => l.Connected), best.Id);
+                bool connected = mainConnected.TryGetValue(g.Key, out var mc) ? mc : g.Any(l => l.Connected);
+                return new BtDevice(name, best.Pct, connected, best.Id, KindOf(name, classes.GetValueOrDefault(g.Key)));
             })
             .ToList();
     }
@@ -87,6 +94,41 @@ public sealed class BluetoothBatteryProvider(string name, params string[] device
         var buf = new byte[16];
         if (!SetupDiGetDevicePropertyW(set, ref info, ref key, out uint type, buf, 16, out _, 0) || type != DEVPROP_TYPE_GUID) return null;
         return new Guid(buf);
+    }
+
+    private static uint? UIntProp(IntPtr set, ref SP_DEVINFO_DATA info, DEVPROPKEY key)
+    {
+        var buf = new byte[4];
+        if (!SetupDiGetDevicePropertyW(set, ref info, ref key, out uint type, buf, 4, out _, 0) || type != DEVPROP_TYPE_UINT32) return null;
+        return BitConverter.ToUInt32(buf);
+    }
+
+    /// <summary>
+    /// Que tipo de aparelho é, para escolher o desenho. Usa a "classe do dispositivo" do Bluetooth
+    /// clássico quando existe e, senão, palavras do nome ("Keyboard", "Controller", "Buds"...).
+    /// </summary>
+    public static BtKind KindOf(string name, uint cod)
+    {
+        if (cod != 0)
+        {
+            uint major = (cod >> 8) & 0x1F, minor = (cod >> 2) & 0x3F;
+            if (major == 0x04) return BtKind.Headset;
+            if (major == 0x05)
+            {
+                if ((minor & 0x0F) is 0x01 or 0x02) return BtKind.Gamepad;
+                if ((minor >> 4) == 1) return BtKind.Keyboard;
+                if ((minor >> 4) == 2) return BtKind.Mouse;
+            }
+        }
+        string n = name.ToLowerInvariant();
+        bool Has(params string[] words) => words.Any(n.Contains);
+        if (Has("keyboard", "teclado")) return BtKind.Keyboard;
+        if (Has("controller", "gamepad", "joystick", "controle", "xbox", "dualsense", "dualshock", "8bitdo", "joy-con", "pro controller", "gamesir"))
+            return BtKind.Gamepad;
+        if (Has("mouse")) return BtKind.Mouse;
+        if (Has("buds", "headset", "headphone", "fone", "airpods", "earbud", "pods", "wh-", "wf-", "jbl", "tws", "qcy", "edifier", "hyperx", "audio", "sound"))
+            return BtKind.Headset;
+        return BtKind.Other;
     }
 
     private static bool? BoolProp(IntPtr set, ref SP_DEVINFO_DATA info, DEVPROPKEY key)
@@ -113,12 +155,13 @@ public sealed class BluetoothBatteryProvider(string name, params string[] device
     // ---- SetupAPI ----
 
     private const uint DIGCF_PRESENT = 0x2, DIGCF_ALLCLASSES = 0x4;
-    private const uint DEVPROP_TYPE_BYTE = 0x3, DEVPROP_TYPE_STRING = 0x12, DEVPROP_TYPE_GUID = 0xD, DEVPROP_TYPE_BOOLEAN = 0x11;
+    private const uint DEVPROP_TYPE_BYTE = 0x3, DEVPROP_TYPE_STRING = 0x12, DEVPROP_TYPE_GUID = 0xD, DEVPROP_TYPE_BOOLEAN = 0x11, DEVPROP_TYPE_UINT32 = 0x7;
 
     private static readonly DEVPROPKEY BatteryKey = new(new Guid("104EA319-6EE2-4701-BD47-8DDBF425BBE5"), 2);
     private static readonly DEVPROPKEY FriendlyNameKey = new(new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 14);
     private static readonly DEVPROPKEY ContainerKey = new(new Guid("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c"), 2);
     private static readonly DEVPROPKEY ConnectedKey = new(new Guid("83DA6326-97A6-4088-9453-A1923F573B29"), 15);
+    private static readonly DEVPROPKEY ClassOfDeviceKey = new(new Guid("2BD67D8B-8BEB-48D5-87E0-6CDA3428040A"), 10);
     private static readonly DEVPROPKEY DescKey = new(new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 2);
 
     [StructLayout(LayoutKind.Sequential)]
